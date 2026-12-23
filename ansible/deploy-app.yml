@@ -1,0 +1,47 @@
+---
+- name: Deploy Flask application using Docker
+  hosts: app_servers
+  become: yes
+
+  tasks:
+    - name: Create application directory
+      ansible.builtin.file:
+        path: /opt/devops-app
+        state: directory
+        mode: '0755'
+
+    - name: Copy Flask application
+      ansible.builtin.copy:
+        src: ../app/app.py
+        dest: /opt/devops-app/app.py
+
+    - name: Copy requirements file
+      ansible.builtin.copy:
+        src: ../app/requirements.txt
+        dest: /opt/devops-app/requirements.txt
+
+    - name: Copy Dockerfile
+      ansible.builtin.copy:
+        src: ../app/Dockerfile
+        dest: /opt/devops-app/Dockerfile
+
+    - name: Copy Docker ignore file
+      ansible.builtin.copy:
+        src: ../app/.dockerignore
+        dest: /opt/devops-app/.dockerignore
+    - name: Build Docker image
+      community.docker.docker_image:
+        name: devops-demo-app
+        tag: v1
+        source: build
+        build:
+          path: /opt/devops-app
+
+    - name: Run Flask application container
+      community.docker.docker_container:
+        name: devops-demo-container
+        image: devops-demo-app:v1
+        state: started
+        restart_policy: unless-stopped
+        ports:
+          - "5000:5000"

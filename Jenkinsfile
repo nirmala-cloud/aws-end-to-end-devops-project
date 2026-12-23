@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -5,6 +6,9 @@ pipeline {
         AWS_REGION = 'eu-north-1'
         ECR_REPOSITORY = 'devops-demo-app'
         ECR_REGISTRY = '857771923559.dkr.ecr.eu-north-1.amazonaws.com'
+        EKS_CLUSTER = 'devops-project-eks-cluster'
+        K8S_DEPLOYMENT = 'devops-demo-app'
+        K8S_CONTAINER = 'devops-demo-app'
     }
 
     stages {
@@ -44,6 +48,24 @@ pipeline {
                 '''
             }
         }
+
+        stage('Deploy to Amazon EKS') {
+            steps {
+                sh '''
+                    aws eks update-kubeconfig \
+                      --region ${AWS_REGION} \
+                      --name ${EKS_CLUSTER}
+
+                    kubectl set image deployment/${K8S_DEPLOYMENT} \
+                      ${K8S_CONTAINER}=${ECR_REGISTRY}/${ECR_REPOSITORY}:${BUILD_NUMBER}
+
+                    kubectl rollout status deployment/${K8S_DEPLOYMENT} \
+                      --timeout=180s
+
+                    kubectl get deployment ${K8S_DEPLOYMENT}
+                '''
+            }
+        }
     }
 
     post {
@@ -52,3 +74,4 @@ pipeline {
         }
     }
 }
+
